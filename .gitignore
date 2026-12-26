@@ -1,0 +1,27 @@
+
+# Environment secrets
+.env
+.env.*
+
+# Allow the example environment file
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Virtual environments
+venv/
+.venv/
+
+# Evaluation backup containing quota errors
+evaluation_report_quota_limited.json
+evaluation_report.json
