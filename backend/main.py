@@ -2,11 +2,11 @@ import uuid
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-
+import os
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import Literal
-
+from fastapi.responses import StreamingResponse
 from backend.database import Base, engine, SessionLocal
 from backend.models import User
 
@@ -38,11 +38,17 @@ from backend.commerce import (
 )
 
 app = FastAPI(title="Twiggy Genie API")
+frontend_origins = os.getenv(
+    "FRONTEND_ORIGINS",
+    "http://127.0.0.1:5500,http://localhost:5500"
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://127.0.0.1:5500",
-        "http://localhost:5500"
+        origin.strip()
+        for origin in frontend_origins.split(",")
+        if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -369,4 +375,95 @@ async def genie_chat(
     return {
         "reply": reply
     }
+@app.post("/api/chat/stream")
+async def genie_chat_stream(
+    request: ChatRequest,
+    authorization: str = Header(...),
+    current_user: User = Depends(get_current_user)
+):
+    import asyncio
+    import json
 
+    if not request.message.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Message cannot be empty"
+        )
+
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header"
+        )
+
+    access_token = authorization.replace("Bearer ", "", 1)
+
+    history = [
+        item.model_dump()
+        for item in request.history
+    ]
+
+    async def event_generator():
+        trace = []
+
+        task = asyncio.create_task(
+            chat_with_genie(
+                request.message,
+                history,
+                access_token,
+                trace
+            )
+        )
+
+        sent_count = 0
+
+        try:
+            while not task.done() or sent_count < len(trace):
+                while sent_count < len(trace):
+                    event = trace[sent_count]
+                    sent_count += 1
+
+                    yield (
+                        "event: trace\n"
+                        f"data: {json.dumps(event)}\n\n"
+                    )
+
+                if not task.done():
+                    await asyncio.sleep(0.1)
+
+            reply = await task
+
+            yield (
+                "event: reply\n"
+                f"data: {json.dumps({'reply': reply})}\n\n"
+            )
+
+        except Exception as exc:
+            import traceback
+            traceback.print_exc()
+
+            error_details = "".join(
+                traceback.format_exception(exc)
+            )
+            if "RESOURCE_EXHAUSTED" in error_details or "429" in error_details:
+                message = (
+                    "Genie is temporarily unavailable because the "
+                    "Gemini API daily request quota has been exhausted. "
+                    "Please try again after the quota resets."
+                )
+            else:
+                message = "Something went wrong. Please try again."
+
+            yield (
+                "event: reply\n"
+                f"data: {json.dumps({'reply': message})}\n\n"
+            )
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
+    )

@@ -29,7 +29,7 @@ body {
 }
 
 .header {
-    background: #fc8019;
+    background: #e66958;
     color: white;
     padding: 20px 25px;
     display: flex;
@@ -138,7 +138,7 @@ body {
 }
 
 .user-message .message-content {
-    background: #fc8019;
+    background: #e66958;
     color: white;
     border-top-right-radius: 3px;
 }
@@ -153,8 +153,8 @@ body {
 
 .suggestions button {
     background: white;
-    border: 1px solid #fc8019;
-    color: #fc8019;
+    border: 1px solid #e66958;
+    color: #e66958;
     padding: 9px 13px;
     border-radius: 20px;
     cursor: pointer;
@@ -182,7 +182,7 @@ body {
 }
 
 .input-area button {
-    background: #fc8019;
+    background: #e66958;
     border: none;
     color: white;
     padding: 12px 20px;
@@ -191,7 +191,7 @@ body {
 }
 
 .input-area button:hover {
-    background: #e56d0b;
+    background: #e66958;
 }
 
 .footer-text {
@@ -264,16 +264,16 @@ body {
 .auth-tab {
     flex: 1;
     padding: 12px;
-    border: 1px solid #fc8019;
+    border: 1px solid #e66958;
     border-radius: 8px;
     background: white;
-    color: #fc8019;
+    color: #e66958;
     cursor: pointer;
     font-weight: bold;
 }
 
 .auth-tab.active {
-    background: #fc8019;
+    background: #e66958;
     color: white;
 }
 
@@ -297,11 +297,11 @@ body {
     border: 1px solid #ddd;
     border-radius: 8px;
     font-size: 14px;
-    outline-color: #fc8019;
+    outline-color: #e66958;
 }
 
 .auth-submit {
-    background: #fc8019;
+    background: #e66958;
     color: white;
     border: none;
     border-radius: 8px;
@@ -312,7 +312,7 @@ body {
 }
 
 .auth-submit:hover {
-    background: #e56d0b;
+    background: #e66958;
 }
 
 .auth-submit:disabled {
@@ -340,8 +340,8 @@ body {
 }
 
 .chat-topbar button {
-    border: 1px solid #fc8019;
-    color: #fc8019;
+    border: 1px solid #e66958;
+    color: #e66958;
     background: white;
     padding: 7px 13px;
     border-radius: 7px;
@@ -364,4 +364,23 @@ body {
     .auth-section {
         padding: 20px 15px;
     }
+}
+.tool-activity {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(120, 120, 120, 0.08);
+    font-size: 12px;
+}
+
+.tool-activity-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+}
+
+.tool-activity-line span:last-child {
+    opacity: 0.7;
+    text-align: right;
 }

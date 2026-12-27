@@ -27,7 +27,10 @@ if not GEMINI_API_KEY:
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 MODEL_NAME = "gemini-3.5-flash-lite"
-MCP_URL = "http://127.0.0.1:8003/mcp"
+MCP_URL = os.getenv(
+    "MCP_SERVER_URL",
+    "http://127.0.0.1:8003/mcp"
+)
 
 
 # ============================================================
@@ -331,7 +334,8 @@ def get_latest_preview_id(history: list):
 async def chat_with_genie(
     message: str,
     history: list = None,
-    access_token: str = None
+    access_token: str = None,
+    trace: list = None
 ):
 
     if not message or not message.strip():
@@ -607,9 +611,18 @@ async def chat_with_genie(
 
                         print("Tool arguments:", function_call.args)
 
+                        if trace is not None:
+                            trace.append({
+                            "tool": function_call.name,
+                            "status": "running"
+                        })
                         result = await session.call_tool(
                             function_call.name,
                             function_call.args
+                        )
+                        if trace is not None:
+                            trace[-1]["status"] = (
+                            "error" if result.is_error else "completed"
                         )
 
                         print("Tool error:", result.is_error)

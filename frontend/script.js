@@ -1,8 +1,9 @@
 // ======================================
 // TWIGGY GENIE FRONTEND
 // ======================================
-
-const API_BASE_URL = "http://127.0.0.1:8002";
+const API_BASE_URL = (
+    window.TWIGGY_API_URL || "http://127.0.0.1:8002"
+).replace(/\/$/, "");
 
 let accessToken = sessionStorage.getItem("access_token");
 let chatHistory = [];
@@ -302,7 +303,44 @@ function addMessage(text, sender) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
+function addToolActivity(messageDiv, tool, status) {
 
+    const activityBox = messageDiv.querySelector(".tool-activity");
+
+    const toolNames = {
+        search_restaurants: "Searching restaurants",
+        get_menu: "Checking restaurant menu",
+        add_to_cart: "Updating your cart",
+        view_cart: "Reviewing your cart",
+        preview_order: "Preparing order preview",
+        place_order: "Processing confirmed order",
+        track_order: "Checking order status",
+        cancel_order: "Processing cancellation"
+    };
+
+    const labels = {
+        running: "In progress...",
+        completed: "Completed",
+        error: "Could not complete"
+    };
+
+    const line = document.createElement("div");
+    line.classList.add("tool-activity-line");
+
+    const toolLabel = document.createElement("span");
+    toolLabel.textContent = toolNames[tool] || "Using " + tool;
+
+    const statusLabel = document.createElement("span");
+    statusLabel.textContent = labels[status] || status;
+
+    line.appendChild(toolLabel);
+    line.appendChild(statusLabel);
+
+    activityBox.appendChild(line);
+
+    document.getElementById("chatMessages").scrollTop =
+        document.getElementById("chatMessages").scrollHeight;
+}
 // ======================================
 // SEND MESSAGE TO GEMINI
 // ======================================
@@ -348,25 +386,20 @@ async function sendMessage(messageText = null) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
     try {
-
         const response = await fetch(
-            `${API_BASE_URL}/api/chat`,
+            `${API_BASE_URL}/api/chat/stream`,
             {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json",
-
                     "Authorization": `Bearer ${accessToken}`
                 },
-
                 body: JSON.stringify({
                     message: message,
-
                     history: chatHistory
                 })
             }
-        );
+            );
 
         if (response.status === 401) {
             throw new Error("Your login session has expired. Please log in again.");
@@ -376,13 +409,94 @@ async function sendMessage(messageText = null) {
             throw new Error(await getErrorMessage(response));
         }
 
-        const data = await response.json();
+        if (!response.body) {
+            throw new Error("Streaming is not supported by this browser.");
+        }
 
-        const reply = data.reply || "Sorry, I could not generate a response.";
+        const messageDiv = document.createElement("div");
+        messageDiv.classList.add("message", "genie-message");
 
-        addMessage(reply, "model");
+        const avatar = document.createElement("div");
+        avatar.classList.add("avatar");
+        avatar.textContent = "🧞";
 
-        // Save conversation for the next request.
+        const content = document.createElement("div");
+        content.classList.add("message-content");
+
+        const activityBox = document.createElement("div");
+        activityBox.classList.add("tool-activity");
+
+        const replyContent = document.createElement("div");
+        replyContent.style.whiteSpace = "pre-wrap";
+
+        content.appendChild(activityBox);
+        content.appendChild(replyContent);
+
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(content);
+        chatMessages.appendChild(messageDiv);
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        let buffer = "";
+        let reply = "";
+
+        function processEvent(eventText) {
+            let eventName = "message";
+            let dataText = "";
+
+            for (const line of eventText.split("\n")) {
+                if (line.startsWith("event:")) {
+                    eventName = line.slice(6).trim();
+                } else if (line.startsWith("data:")) {
+                    dataText += line.slice(5).trim();
+                }
+            }
+
+            if (!dataText) return;
+
+            const eventData = JSON.parse(dataText);
+
+            if (eventName === "trace") {
+                addToolActivity(
+                    messageDiv,
+                    eventData.tool,
+                    eventData.status
+                );
+            } else if (eventName === "reply") {
+                reply = eventData.reply || "";
+                replyContent.textContent = reply;
+            } else if (eventName === "error") {
+                throw new Error(eventData.message || "Streaming failed.");
+            }
+        }
+
+        while (true) {
+            const { value, done } = await reader.read();
+
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+
+            const events = buffer.split("\n\n");
+            buffer = events.pop();
+
+            for (const eventText of events) {
+                processEvent(eventText);
+            }
+        }
+
+        buffer += decoder.decode();
+
+        if (buffer.trim()) {
+            processEvent(buffer);
+        }
+
+        if (!reply) {
+            throw new Error("Genie did not return a response.");
+        }
+
         chatHistory.push({
             role: "user",
             text: message
@@ -394,7 +508,6 @@ async function sendMessage(messageText = null) {
         });
 
     } catch (error) {
-
         addMessage(`Error: ${error.message}`, "model");
 
         if (error.message.includes("login session has expired")) {
@@ -402,17 +515,12 @@ async function sendMessage(messageText = null) {
         }
 
     } finally {
-
         typing.remove();
-
         sendButton.disabled = false;
-        sendButton.textContent = "Send ➤";
-
-        input.focus();
+        sendButton.textContent = "Send";
+        chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 }
-
-
 // ======================================
 // SUGGESTION BUTTONS
 // ======================================

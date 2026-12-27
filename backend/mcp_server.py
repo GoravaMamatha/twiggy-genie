@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.auth.middleware.auth_context import get_access_token
-
+import os
 from pydantic import AnyHttpUrl
 
 from backend.database import SessionLocal
@@ -29,7 +29,9 @@ from backend.commerce import (
 
 
 
-MCP_URL = "http://127.0.0.1:8003/mcp"
+MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
+MCP_PORT = int(os.getenv("MCP_PORT", "8003"))
+MCP_URL = os.getenv("MCP_SERVER_URL", "http://127.0.0.1:8003/mcp")
 
 
 # 1. Verify JWT tokens issued by our FastAPI application
@@ -77,7 +79,9 @@ mcp = MCPServer(
     version="1.0.0",
     token_verifier=TwiggyTokenVerifier(),
     auth=AuthSettings(
-        issuer_url=AnyHttpUrl("http://127.0.0.1:8002"),
+        issuer_url=AnyHttpUrl(
+            os.getenv("API_BASE_URL", "http://127.0.0.1:8002")
+        ),
         resource_server_url=AnyHttpUrl(MCP_URL),
         required_scopes=["user"],
         validate_token_resource=False
@@ -377,6 +381,6 @@ if __name__ == "__main__":
 
     mcp.run(
         transport="streamable-http",
-        host="127.0.0.1",
-        port=8003
+        host=MCP_HOST,
+        port=MCP_PORT
     )
