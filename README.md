@@ -10,6 +10,8 @@ The project combines FastAPI, Google Gemini, an authenticated Model Context Prot
 - **Restaurant Discovery:** Search restaurants by city, cuisine, dish and restaurant name.
 - **Menu Exploration:** View dishes, prices, dietary information and allergens.
 - **AI Food Assistant:** Natural-language conversations with Genie.
+- **Streaming Responses (G1):** Stream Genie responses in real time using Server-Sent Events (SSE).
+- **Tool Activity Trace (G1):** Display readable activity updates when Genie searches restaurants, checks menus, updates carts and processes orders.
 - **Cart Management:** Add dishes, set quantities, remove items and view carts.
 - **Order Preview:** Review items and total before placing an order.
 - **Order Confirmation:** Require explicit confirmation before order placement.

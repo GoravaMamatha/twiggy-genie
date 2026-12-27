@@ -46,6 +46,10 @@ The application allows authenticated users to discover restaurants, explore menu
 
 The FastAPI backend handles authentication, REST API requests and application services. The Genie agent uses Google Gemini to understand natural-language requests and invokes the authenticated remote MCP server for commerce operations.
 
+### Streaming Chat and Tool Activity Trace (G1)
+
+The frontend communicates with the FastAPI streaming endpoint `/api/chat/stream` using Server-Sent Events (SSE). The Genie agent streams tool activity events while executing MCP tools. Each event identifies the tool and its execution status (`running`, `completed`, or `error`). After tool execution finishes, the backend streams the final assistant reply to the frontend. This provides users with visibility into Genie’s operations while a request is being processed.
+
 ## 3. Technology Stack
 
 | Component | Technology |
