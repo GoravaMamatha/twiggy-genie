@@ -220,7 +220,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the system architecture, database des
 - Online payment integration.
 - Live restaurant and delivery integrations.
 - Real-time order updates.
-- Streaming AI responses and tool traces.
 - Voice and multilingual ordering.
 - Improved conversation preference memory.
 
