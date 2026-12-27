@@ -1,7 +1,6 @@
 
 import json
 from pathlib import Path
-
 from backend.database import Base, engine, SessionLocal
 from backend.models import Restaurant, Dish
 

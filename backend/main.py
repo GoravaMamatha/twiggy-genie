@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi.responses import StreamingResponse
 from backend.database import Base, engine, SessionLocal
 from backend.models import User
+from backend.seed import seed_database
 
 from backend.auth import (
     hash_password,
@@ -38,6 +39,10 @@ from backend.commerce import (
 )
 
 app = FastAPI(title="Twiggy Genie API")
+@app.on_event("startup")
+def initialize_database():
+    Base.metadata.create_all(bind=engine)
+    seed_database()
 frontend_origins = os.getenv(
     "FRONTEND_ORIGINS",
     "http://127.0.0.1:5500,http://localhost:5500"
