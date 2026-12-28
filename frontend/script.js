@@ -27,7 +27,39 @@ async function getErrorMessage(response) {
     }
 }
 
+// ======================================
+// CHECK BACKEND AVAILABILITY
+// ======================================
 
+async function checkApiHealth() {
+    const maxAttempts = 8;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/health`
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+
+                if (data.status === "healthy") {
+                    return true;
+                }
+            }
+        } catch (error) {
+            console.log(
+                `API connection attempt ${attempt} failed.`
+            );
+        }
+
+        if (attempt < maxAttempts) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+        }
+    }
+
+    return false;
+}
 // ======================================
 // SHOW LOGIN OR REGISTER
 // ======================================
@@ -94,6 +126,17 @@ document.getElementById("loginForm").addEventListener(
         message.textContent = "";
 
         try {
+            message.textContent = "Connecting to Twiggy Genie server...";
+
+            const isApiReady = await checkApiHealth();
+
+            if (!isApiReady) {
+                throw new Error(
+                    "The server is taking longer than expected to start. Please try again in a moment."
+                );
+            }
+
+            message.textContent = "";
             const response = await fetch(
                 `${API_BASE_URL}/api/auth/login`,
                 {
@@ -198,6 +241,17 @@ document.getElementById("registerForm").addEventListener(
         message.textContent = "";
 
         try {
+            message.textContent = "Connecting to Twiggy Genie server...";
+
+            const isApiReady = await checkApiHealth();
+
+            if (!isApiReady) {
+                throw new Error(
+                    "The server is taking longer than expected to start. Please try again in a moment."
+                );
+            }
+
+            message.textContent = "";
             // Create user account.
             const response = await fetch(
                 `${API_BASE_URL}/api/auth/register`,
