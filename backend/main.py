@@ -191,7 +191,12 @@ def get_my_profile(
 @app.get("/")
 def home():
     return {"message": "Welcome to Twiggy Genie API"}
-
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "message": "Twiggy Genie API is running"
+    }
 @app.get("/api/restaurants")
 def restaurant_search(
     city: str = "Bengaluru",
